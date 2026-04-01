@@ -10,16 +10,17 @@ These are the tasks to be completed for the spec detailed in @.agent-os/specs/20
 - [ ] 1. Project scaffolding and site config system
   - [ ] 1.1 Initialize Python project with `uv` in the `tuvr/` repo directory (`pyproject.toml`, package structure, entry point)
   - [ ] 1.2 Write tests for `TuvrConfig` — loading, validation, env var resolution, CLI flag override
-  - [ ] 1.3 Implement `config.py` — TOML loader, dataclasses for all config sections, resolution order
+  - [ ] 1.3 Implement `config.py` — TOML loader, dataclasses for all config sections, resolution order; include `[scheduler] type` field
   - [ ] 1.4 Create annotated `config.toml.example` covering all settings including superseded `createmodule/config.json` values
-  - [ ] 1.5 Implement `cli.py` stub — Typer app with `install`, `scan`, `ingest`, `status` commands (no logic yet, just structure)
-  - [ ] 1.6 Verify all config tests pass
+  - [ ] 1.5 Implement `cli.py` stub — Typer app with `install`, `scan`, `ingest`, `status` commands (no logic yet, just structure); include `--resume` flag on `install`
+  - [ ] 1.6 Add `scripts/slurm/epilog.sh` example telemetry script to repo
+  - [ ] 1.7 Verify all config tests pass
 
 - [ ] 2. LLM client and RAG store
   - [ ] 2.1 Write tests for `TuvrLLM` — correct prompt construction, mocked API calls, error handling
-  - [ ] 2.2 Write tests for `RAGStore` — ingest, upsert, query, filter by source type
+  - [ ] 2.2 Write tests for `RAGStore` — ingest, upsert, query, filter by source type (including `recipe` type)
   - [ ] 2.3 Implement `llm.py` — `TuvrLLM` wrapping OpenAI SDK with config-driven endpoint
-  - [ ] 2.4 Implement `rag.py` — `RAGStore` wrapping ChromaDB with metadata schema
+  - [ ] 2.4 Implement `rag.py` — `RAGStore` wrapping ChromaDB with metadata schema; source types: `modulefile`, `build_script`, `slurm_script`, `documentation`, `recipe`
   - [ ] 2.5 Verify all LLM and RAG tests pass
 
 - [ ] 3. Knowledge ingestion pipeline
@@ -36,12 +37,14 @@ These are the tasks to be completed for the spec detailed in @.agent-os/specs/20
   - [ ] 4.4 Wire `tuvr scan` CLI command to `HardwareScanner`
   - [ ] 4.5 Verify all scanner tests pass
 
-- [ ] 5. BaseAgent and pipeline orchestrator
+- [ ] 5. SchedulerInterface, BaseAgent, and pipeline orchestrator
   - [ ] 5.1 Write tests for `BaseAgent` — state file read/write, is_complete, workspace file operations
-  - [ ] 5.2 Write tests for `InstallPipeline` — full run, resume, stop on failure, status
-  - [ ] 5.3 Implement `agents/base.py` — `BaseAgent` with workspace management and state tracking
-  - [ ] 5.4 Implement `pipeline.py` — `InstallPipeline` orchestrating agent sequence with resume logic
-  - [ ] 5.5 Verify all base agent and pipeline tests pass
+  - [ ] 5.2 Write tests for `InstallPipeline` — full run, resume (--resume flag), stop on failure, status
+  - [ ] 5.3 Write tests for `SlurmRunner` — submit, poll, wait, get_output, unsupported scheduler type fails fast
+  - [ ] 5.4 Implement `scheduler.py` — `SchedulerInterface` abstract class + `SlurmRunner` implementation; config-driven `scheduler.type`
+  - [ ] 5.5 Implement `agents/base.py` — `BaseAgent` with workspace management and state tracking
+  - [ ] 5.6 Implement `pipeline.py` — `InstallPipeline` orchestrating agent sequence with resume logic
+  - [ ] 5.7 Verify all scheduler, base agent, and pipeline tests pass
 
 - [ ] 6. Planning Agent
   - [ ] 6.1 Write tests for `PlanningAgent` — valid output artifacts, Slurm flag logic, sysadmin review flag
@@ -50,23 +53,22 @@ These are the tasks to be completed for the spec detailed in @.agent-os/specs/20
   - [ ] 6.4 Verify all Planning Agent tests pass
 
 - [ ] 7. Coding Agent
-  - [ ] 7.1 Write tests for `CodingAgent` — mamba path, compile path, Slurm script generation, absolute paths
+  - [ ] 7.1 Write tests for `CodingAgent` — mamba path, compile path, Slurm script generation, absolute paths, clean environment isolation
   - [ ] 7.2 Design system prompt for Coding Agent (install plan + hardware context + script requirements)
-  - [ ] 7.3 Implement `agents/coding.py` — reads `install-plan.json`, generates `install.sh` and optionally `build.slurm`
-  - [ ] 7.4 Implement `slurm.py` — `SlurmRunner` submit/poll/wait/output
-  - [ ] 7.5 Verify all Coding Agent and Slurm tests pass
+  - [ ] 7.3 Implement `agents/coding.py` — reads `install-plan.json`, generates `install.sh` (always starts with `module purge && module load [explicit_deps]`) and optionally `build.slurm` via `SchedulerInterface`
+  - [ ] 7.4 Verify all Coding Agent tests pass
 
 - [ ] 8. LMOD Agent
-  - [ ] 8.1 Write tests for `LmodAgent` — template reading, placeholder replacement, PATH/LIB/INCLUDE detection, dependency loading, output path
+  - [ ] 8.1 Write tests for `LmodAgent` — template reading, placeholder replacement, auto-detected PATH/LIB/INCLUDE from file-tree walk, dependency loading, output path
   - [ ] 8.2 Design system prompt for LMOD Agent (template + installed file tree + install plan → complete modulefile)
-  - [ ] 8.3 Implement `agents/lmod.py` — template read from config path, LLM fills sections, writes `.lua` to modulefile output dir
+  - [ ] 8.3 Implement `agents/lmod.py` — template read from config path; walk installed prefix tree to detect `bin/`, `lib/`, `lib64/`, `include/`, `share/man/` and auto-generate `prepend_path` directives; LLM fills remaining sections; writes `.lua` to modulefile output dir
   - [ ] 8.4 Verify all LMOD Agent tests pass
 
 - [ ] 9. Documentation and Validation Agents
   - [ ] 9.1 Write tests for `DocumentationAgent` — INSTALL.md and USAGE.md content and location
-  - [ ] 9.2 Write tests for `ValidationAgent` — pass/fail logic, clean environment module load, validation-report.json schema
+  - [ ] 9.2 Write tests for `ValidationAgent` — pass/fail logic, clean environment module load, `sanity_check_paths`/`sanity_check_commands` from install plan, `build.log` artifact, validation-report.json schema
   - [ ] 9.3 Implement `agents/docs.py` — generates INSTALL.md and USAGE.md from install plan
-  - [ ] 9.4 Implement `agents/validation.py` — binary checks, clean-env module load, validation report
+  - [ ] 9.4 Implement `agents/validation.py` — runs `sanity_check_paths` and `sanity_check_commands` from `install-plan.json`; clean-env module load; writes `build.log` and `validation-report.json`
   - [ ] 9.5 Verify all Documentation and Validation Agent tests pass
 
 - [ ] 10. Ticket generator and CLI wiring

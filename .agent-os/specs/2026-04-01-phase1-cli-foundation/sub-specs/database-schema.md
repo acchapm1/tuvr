@@ -109,6 +109,19 @@ Written by the Planning Agent. Location: build workspace.
   "slurm_gpus": 1,
   "slurm_time": "02:00:00",
   "dependencies": ["cuda/12.4", "cudnn/9.0"],
+  "install_strategy": "native",
+  "toolchain": {
+    "compiler": "gcc@12.3.0",
+    "mpi": "openmpi@4.1.6"
+  },
+  "sanity_check_paths": {
+    "files": ["bin/python3", "lib/libpython3.11.so"],
+    "dirs": ["lib/python3.11/site-packages"]
+  },
+  "sanity_check_commands": [
+    "python3 --version",
+    "python3 -c 'import torch; print(torch.__version__)'"
+  ],
   "requires_sysadmin_review": false,
   "review_reason": null,
   "rag_sources_used": [
