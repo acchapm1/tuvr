@@ -205,3 +205,17 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Tuvr — never commit real site configuration (contains API keys and cluster paths)
+config.toml
+
+# Tuvr — local RAG vector store and cluster inventory (site-specific, large)
+rag/
+*.chroma/
+cluster-inventory.json
+
+# Tuvr — build workspaces and agent artifacts (cluster-side, not in repo)
+builds/
+
+# Tuvr — test artifacts
+tests/fixtures/tmp/
